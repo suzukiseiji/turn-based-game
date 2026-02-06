@@ -19,12 +19,16 @@ public class Character {
     private int maxHp;
     private int currentHp;
     private int attackPower;
+    private double hitChance; // Chance de acertar, de 0.0 a 1.0
+    private double criticalChance; // Chance de acerto crítico, de 0.0 a 1.0
 
-    public Character(String name, int maxHp, int attackPower) {
+    public Character(String name, int maxHp, int attackPower, double hitChance, double criticalChance) {
         this.name = name;
         this.maxHp = maxHp;
         this.currentHp = maxHp; // Personagem começa com vida cheia
         this.attackPower = attackPower;
+        this.hitChance = hitChance;
+        this.criticalChance = criticalChance;
     }
 
     /**
@@ -49,11 +53,27 @@ public class Character {
 
     /**
      * Realiza um ataque em outro personagem.
+     * O ataque pode errar (MISS), ser um acerto normal (NORMAL) ou um acerto crítico (CRITICAL).
      * @param target O personagem que será atacado.
+     * @return O tipo de ataque que ocorreu (AttackType).
      */
-    public void attack(Character target) {
-        if (this.isAlive()) {
+    public AttackType attack(Character target) {
+        if (!this.isAlive()) {
+            return AttackType.MISS; // Personagens mortos não atacam
+        }
+
+        if (Math.random() > this.hitChance) {
+            return AttackType.MISS;
+        }
+
+        // Se acertou, verifica se foi um crítico
+        if (Math.random() < this.criticalChance) {
+            int criticalDamage = (int) (this.attackPower * 1.5); // Dano crítico é 50% maior
+            target.takeDamage(criticalDamage);
+            return AttackType.CRITICAL;
+        } else {
             target.takeDamage(this.attackPower);
+            return AttackType.NORMAL;
         }
     }
 }

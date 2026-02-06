@@ -1,5 +1,6 @@
 package com.example.turnbasedgame.application;
 
+import com.example.turnbasedgame.domain.AttackType;
 import com.example.turnbasedgame.domain.Character;
 import com.example.turnbasedgame.web.dto.AttackResultDTO;
 import org.springframework.stereotype.Service;
@@ -18,13 +19,15 @@ public class GameService {
 
     private Character player;
     private Character enemy;
+    private static final double CRITICAL_MULTIPLIER = 1.5;
 
     /**
      * Inicia um novo jogo, criando (ou recriando) os personagens.
      */
     public void startGame() {
-        player = new Character("Hero", 100, 20);
-        enemy = new Character("Goblin", 50, 10);
+        // hitChance e criticalChance são representados como decimais (ex: 0.9 para 90%)
+        player = new Character("Hero", 100, 20, 0.9, 0.15); // 90% de acerto, 15% de crítico
+        enemy = new Character("Goblin", 50, 10, 0.75, 0.10);  // 75% de acerto, 10% de crítico
     }
 
     /**
@@ -56,27 +59,50 @@ public class GameService {
         }
 
         // Jogador ataca
-        int playerAttackPower = player.getAttackPower();
-        player.attack(enemy);
-        turnLog.add(String.format("%s ataca %s causando %d de dano.", player.getName(), enemy.getName(), playerAttackPower));
-        turnLog.add(String.format("%s agora tem %d de HP.", enemy.getName(), enemy.getCurrentHp()));
+        handleAttack(player, enemy, turnLog);
 
         // Inimigo contra-ataca se estiver vivo
         if (enemy.isAlive()) {
-            int enemyAttackPower = enemy.getAttackPower();
-            enemy.attack(player);
-            turnLog.add(String.format("%s contra-ataca %s causando %d de dano.", enemy.getName(), player.getName(), enemyAttackPower));
-            turnLog.add(String.format("%s agora tem %d de HP.", player.getName(), player.getCurrentHp()));
+            handleAttack(enemy, player, turnLog);
         }
 
         // Verifica o fim do jogo
         boolean gameOver = !player.isAlive() || !enemy.isAlive();
-        if (!player.isAlive()) {
-            turnLog.add("Você foi derrotado! Game Over.");
-        } else if (!enemy.isAlive()) {
-            turnLog.add("Você venceu! Parabéns!");
+        if (gameOver) {
+            if (!player.isAlive()) {
+                turnLog.add("Você foi derrotado! Game Over.");
+            } else {
+                turnLog.add("Você venceu! Parabéns!");
+            }
         }
 
         return new AttackResultDTO(player.getCurrentHp(), enemy.getCurrentHp(), turnLog, gameOver);
+    }
+
+    /**
+     * Lida com a lógica de um único ataque, atualizando o log de batalha.
+     * @param attacker O personagem que ataca.
+     * @param target O personagem que é atacado.
+     * @param turnLog A lista de logs do turno.
+     */
+    private void handleAttack(Character attacker, Character target, List<String> turnLog) {
+        AttackType attackType = attacker.attack(target);
+        String attackerName = attacker.getName();
+        String targetName = target.getName();
+
+        switch (attackType) {
+            case CRITICAL:
+                int criticalDamage = (int) (attacker.getAttackPower() * CRITICAL_MULTIPLIER);
+                turnLog.add(String.format("ACERTO CRÍTICO! %s ataca %s causando %d de dano.", attackerName, targetName, criticalDamage));
+                turnLog.add(String.format("%s agora tem %d de HP.", targetName, target.getCurrentHp()));
+                break;
+            case NORMAL:
+                turnLog.add(String.format("%s ataca %s causando %d de dano.", attackerName, targetName, attacker.getAttackPower()));
+                turnLog.add(String.format("%s agora tem %d de HP.", targetName, target.getCurrentHp()));
+                break;
+            case MISS:
+                turnLog.add(String.format("%s ataca %s, mas erra!", attackerName, targetName));
+                break;
+        }
     }
 }

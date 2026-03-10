@@ -13,9 +13,10 @@ class CharacterTest {
 
     @BeforeEach
     void setUp() {
-        // Corrected constructor calls: name, maxHp, attackPower, hitChance (double), criticalChance (double)
-        player = new Character("Hero", 100, 20, 0.9, 0.1); // 90% hit, 10% critical
-        enemy = new Character("Goblin", 50, 10, 0.75, 0.05); // 75% hit, 5% critical
+        // name, maxHp, attackPower, hitChance (double), criticalChance (double),
+        // maxMana
+        player = new Character("Hero", 100, 20, 0.9, 0.1, 50); // 90% hit, 10% critical, 50 mana
+        enemy = new Character("Goblin", 50, 10, 0.75, 0.05, 20); // 75% hit, 5% critical, 20 mana
     }
 
     @Test
@@ -49,8 +50,8 @@ class CharacterTest {
     @DisplayName("Should return CRITICAL or NORMAL for a hit when hit chance is 100%")
     void attack_shouldAlwaysHitWhenHitChanceIs100() {
         // 100% hit chance, 0% critical chance for deterministic hit
-        Character alwaysHitPlayer = new Character("Perfect Striker", 100, 20, 1.0, 0.0);
-        Character target = new Character("Dummy", 100, 10, 0.0, 0.0); // Target for the attack
+        Character alwaysHitPlayer = new Character("Perfect Striker", 100, 20, 1.0, 0.0, 0);
+        Character target = new Character("Dummy", 100, 10, 0.0, 0.0, 0); // Target for the attack
         AttackType result = alwaysHitPlayer.attack(target); // Pass target to attack method
         // With 100% hit and 0% critical, it should always be NORMAL
         assertEquals(AttackType.NORMAL, result);
@@ -61,8 +62,8 @@ class CharacterTest {
     @DisplayName("Should return MISS for a miss when hit chance is 0%")
     void attack_shouldAlwaysMissWhenHitChanceIs0() {
         // 0% hit chance for deterministic miss
-        Character alwaysMissPlayer = new Character("Clumsy Attacker", 100, 20, 0.0, 0.0);
-        Character target = new Character("Dummy", 100, 10, 0.0, 0.0); // Target for the attack
+        Character alwaysMissPlayer = new Character("Clumsy Attacker", 100, 20, 0.0, 0.0, 0);
+        Character target = new Character("Dummy", 100, 10, 0.0, 0.0, 0); // Target for the attack
         assertEquals(AttackType.MISS, alwaysMissPlayer.attack(target)); // Pass target to attack method
         assertEquals(100, target.getCurrentHp()); // Target HP should not change on a miss
     }
@@ -71,8 +72,8 @@ class CharacterTest {
     @DisplayName("Should apply normal damage on a NORMAL attack")
     void attack_shouldApplyNormalDamageOnNormalAttack() {
         // Attacker with 100% hit, 0% critical
-        Character attacker = new Character("Attacker", 100, 20, 1.0, 0.0);
-        Character target = new Character("Target", 100, 0, 0.0, 0.0);
+        Character attacker = new Character("Attacker", 100, 20, 1.0, 0.0, 0);
+        Character target = new Character("Target", 100, 0, 0.0, 0.0, 0);
         int initialTargetHp = target.getCurrentHp();
         attacker.attack(target); // This will be a NORMAL attack
         assertEquals(initialTargetHp - attacker.getAttackPower(), target.getCurrentHp());
@@ -82,8 +83,8 @@ class CharacterTest {
     @DisplayName("Should apply critical damage on a CRITICAL attack")
     void attack_shouldApplyCriticalDamageOnCriticalAttack() {
         // Attacker with 100% hit, 100% critical
-        Character attacker = new Character("Critical Attacker", 100, 20, 1.0, 1.0);
-        Character target = new Character("Target", 100, 0, 0.0, 0.0);
+        Character attacker = new Character("Critical Attacker", 100, 20, 1.0, 1.0, 0);
+        Character target = new Character("Target", 100, 0, 0.0, 0.0, 0);
         int initialTargetHp = target.getCurrentHp();
         attacker.attack(target); // This will be a CRITICAL attack
         int expectedDamage = (int) (attacker.getAttackPower() * 1.5);
@@ -93,8 +94,8 @@ class CharacterTest {
     @Test
     @DisplayName("Dead character should not be able to attack")
     void attack_deadCharacterCannotAttack() {
-        Character deadCharacter = new Character("Dead", 0, 20, 1.0, 0.0); // Character with 0 HP
-        Character target = new Character("Target", 100, 0, 0.0, 0.0);
+        Character deadCharacter = new Character("Dead", 0, 20, 1.0, 0.0, 0); // Character with 0 HP
+        Character target = new Character("Target", 100, 0, 0.0, 0.0, 0);
         assertEquals(AttackType.MISS, deadCharacter.attack(target));
         assertEquals(100, target.getCurrentHp()); // Target HP should not change
     }
